@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blue Horizon Labs | Mario J. Pinheiro</title>
+<meta name="description" content="Mario J. Pinheiro — Physicist working on electrodynamics, plasma physics and Ergontropic Dynamics.">
+<meta name="keywords" content="Mario J Pinheiro, Ergontropic Dynamics, plasma physics, electrodynamics, complex systems">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #03060f;
+    --bg2:      #07101e;
+    --blue-dim: #1a3a6e;
+    --blue:     #3a7bd5;
+    --blue-hi:  #74b0ff;
+    --cyan:     #5cf5e1;
+    --text:     #c8d8f0;
+    --muted:    #4d6080;
+    --border:   rgba(58,123,213,.18);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── Canvas ─────────────────────────────────────────── */
+  #fieldCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── Nav ─────────────────────────────────────────────── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 48px;
+    background: linear-gradient(to bottom, rgba(3,6,15,.95) 0%, transparent 100%);
+    backdrop-filter: blur(6px);
+  }
+
+  .nav-brand {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .75rem;
+    letter-spacing: .18em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 36px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem;
+    letter-spacing: .15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color .25s;
+  }
+
+  .nav-links a:hover { color: var(--blue-hi); }
+
+  /* ── Hero ────────────────────────────────────────────── */
+  #hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 120px 10vw 80px;
+  }
+
+  .hero-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    letter-spacing: .22em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    margin-bottom: 28px;
+    opacity: 0;
+    animation: fadeUp .8s .2s forwards;
+  }
+
+  h1 {
+    font-size: clamp(3rem, 7vw, 6.5rem);
+    font-weight: 300;
+    line-height: 1.05;
+    letter-spacing: -.01em;
+    opacity: 0;
+    animation: fadeUp .9s .4s forwards;
+  }
+
+  h1 em {
+    font-style: italic;
+    color: var(--blue-hi);
+  }
+
+  .hero-sub {
+    margin-top: 32px;
+    font-size: 1.25rem;
+    font-weight: 300;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.65;
+    opacity: 0;
+    animation: fadeUp .9s .6s forwards;
+  }
+
+  .hero-sub span {
+    color: var(--text);
+  }
+
+  .hero-cta {
+    margin-top: 48px;
+    display: flex;
+    gap: 20px;
+    opacity: 0;
+    animation: fadeUp .9s .8s forwards;
+  }
+
+  .btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .72rem;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 14px 32px;
+    border: 1px solid var(--blue);
+    color: var(--blue-hi);
+    background: transparent;
+    cursor: pointer;
+    transition: background .25s, color .25s;
+  }
+
+  .btn:hover {
+    background: var(--blue);
+    color: #fff;
+  }
+
+  .btn-ghost {
+    border-color: var(--muted);
+    color: var(--muted);
+  }
+
+  .btn-ghost:hover {
+    background: rgba(255,255,255,.06);
+    color: var(--text);
+    border-color: var(--text);
+  }
+
+  /* ── Scroll hint ─────────────────────────────────────── */
+  .scroll-hint {
+    position: absolute;
+    bottom: 36px;
+    left: 10vw;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .62rem;
+    letter-spacing: .18em;
+    color: var(--muted);
+    opacity: 0;
+    animation: fadeUp .9s 1.2s forwards;
+  }
+
+  .scroll-hint::before {
+    content: '';
+    display: block;
+    width: 1px;
+    height: 48px;
+    background: linear-gradient(to bottom, transparent, var(--muted));
+    animation: lineGrow 1.2s 1.4s both;
+  }
+
+  /* ── Sections ────────────────────────────────────────── */
+  .section {
+    position: relative;
+    z-index: 1;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 100px 40px;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem;
+    letter-spacing: .24em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 20px;
+  }
+
+  h2 {
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 300;
+    line-height: 1.15;
+    color: #e2eeff;
+    margin-bottom: 32px;
+  }
+
+  h2 em { color: var(--blue-hi); font-style: italic; }
+
+  p {
+    font-size: 1.2rem;
+    font-weight: 300;
+    line-height: 1.75;
+    color: #8099bb;
+    max-width: 640px;
+  }
+
+  /* ── Divider ─────────────────────────────────────────── */
+  .divider {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 40px;
+    border: none;
+    border-top: 1px solid var(--border);
+  }
+
+  /* ── Cards ───────────────────────────────────────────── */
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 2px;
+    margin-top: 48px;
+  }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    padding: 36px 32px;
+    transition: border-color .25s, transform .25s;
+  }
+
+  .card:hover {
+    border-color: var(--blue);
+    transform: translateY(-3px);
+  }
+
+  .card-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .65rem;
+    color: var(--cyan);
+    letter-spacing: .18em;
+    margin-bottom: 20px;
+  }
+
+  .card h3 {
+    font-size: 1.3rem;
+    font-weight: 400;
+    color: var(--blue-hi);
+    margin-bottom: 12px;
+  }
+
+  .card p {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+
+  /* ── Publications ────────────────────────────────────── */
+  .pub-list {
+    list-style: none;
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .pub-list li a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 28px 36px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    text-decoration: none;
+    color: var(--text);
+    font-size: 1.15rem;
+    font-weight: 300;
+    transition: border-color .25s, background .25s, padding-left .2s;
+  }
+
+  .pub-list li a:hover {
+    border-color: var(--blue);
+    background: rgba(58,123,213,.05);
+    padding-left: 44px;
+  }
+
+  .pub-list li a::after {
+    content: '↗';
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .85rem;
+    color: var(--muted);
+    flex-shrink: 0;
+    transition: color .2s;
+  }
+
+  .pub-list li a:hover::after { color: var(--blue-hi); }
+
+  /* ── Contact ─────────────────────────────────────────── */
+  .contact-box {
+    margin-top: 40px;
+    padding: 48px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+  }
+
+  .contact-box .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .68rem;
+    letter-spacing: .2em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .contact-box a {
+    display: inline-block;
+    font-size: 1.4rem;
+    font-weight: 300;
+    color: var(--blue-hi);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: border-color .2s;
+  }
+
+  .contact-box a:hover { border-color: var(--blue-hi); }
+
+  .contact-box .affil {
+    margin-top: 32px;
+    padding-top: 28px;
+    border-top: 1px solid var(--border);
+    font-size: .95rem;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+
+  /* ── Footer ──────────────────────────────────────────── */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 28px 10vw;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .62rem;
+    letter-spacing: .14em;
+    color: var(--muted);
+  }
+
+  /* ── Animations ──────────────────────────────────────── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes lineGrow {
+    from { transform: scaleY(0); transform-origin: top; }
+    to   { transform: scaleY(1); }
+  }
+
+  /* ── Responsive ──────────────────────────────────────── */
+  @media (max-width: 640px) {
+    nav { padding: 16px 24px; }
+    .nav-links { display: none; }
+    #hero { padding: 120px 24px 80px; }
+    .section { padding: 64px 24px; }
+    .contact-box { padding: 32px 24px; }
+    footer { flex-direction: column; gap: 10px; text-align: center; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="fieldCanvas"></canvas>
+
+<!-- ── Navigation ── -->
+<nav>
+  <a class="nav-brand" href="#">BHL</a>
+  <ul class="nav-links">
+    <li><a href="#research">Research</a></li>
+    <li><a href="#publications">Publications</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- ── Hero ── -->
+<section id="hero">
+  <div class="hero-tag">Independent Research Initiative</div>
+  <h1>Blue <em>Horizon</em><br>Labs</h1>
+  <p class="hero-sub">
+    <span>Mario J. Pinheiro</span> — Physicist at Instituto Superior Técnico
+    and CSO at Vortex Legacy.<br>
+    Electrodynamics · Plasma Physics · Ergontropic Dynamics.
+  </p>
+  <div class="hero-cta">
+    <a href="#research" class="btn">Explore Research</a>
+    <a href="#contact" class="btn btn-ghost">Get in Touch</a>
+  </div>
+  <div class="scroll-hint">Scroll</div>
+</section>
+
+<!-- ── About ── -->
+<hr class="divider">
+<div id="research" class="section">
+  <div class="section-label">01 — About</div>
+  <h2>From fundamental<br>theory to the <em>real world</em>.</h2>
+  <p>
+    Mario J. Pinheiro is a physicist at Instituto Superior Técnico — University of Lisbon,
+    with peer-reviewed work spanning electrodynamics, plasma physics, and complex systems.
+  </p>
+  <div class="cards" style="margin-top:40px;">
+    <div class="card">
+      <div class="card-num">IST</div>
+      <h3>Academia</h3>
+      <p>The foundation. Rigorous scientific work, peer review, and the discipline of formal inquiry at one of Europe's leading technical universities.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">BHL</div>
+      <h3>Blue Horizon Labs</h3>
+      <p>The freedom to dream. An independent space to pursue ideas beyond institutional boundaries — where speculative theory meets deep curiosity.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">VL</div>
+      <h3>Vortex Legacy</h3>
+      <p>The bridge to the world. From theory to impact. Applying decades of physical intuition to industry, beyond academic walls.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Research ── -->
+<hr class="divider">
+<div class="section">
+  <div class="section-label">02 — Research Areas</div>
+  <h2>Where structure<br>emerges from <em>energy</em>.</h2>
+  <div class="cards">
+    <div class="card">
+      <div class="card-num">01</div>
+      <h3>Electrodynamics</h3>
+      <p>Electromagnetic field theory and novel propulsion phenomena, from Lorentz to non-standard regimes.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">02</div>
+      <h3>Plasma Physics</h3>
+      <p>High-energy plasma dynamics, confinement, and collective behaviour in magnetised environments.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">03</div>
+      <h3>Ergontropic<br>Dynamics</h3>
+      <p>A theoretical framework examining energy gradients, rotation, and structural organisation across physical systems.</p>
+    </div>
+    <div class="card">
+      <div class="card-num">04</div>
+      <h3>Complex Systems</h3>
+      <p>Interdisciplinary modelling that bridges physical law with economic and social complexity.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Publications ── -->
+<hr class="divider">
+<div id="publications" class="section">
+  <div class="section-label">03 — Publications</div>
+  <h2>Selected <em>works</em>.</h2>
+  <ul class="pub-list">
+    <li><a href="#">Money as a Tensor</a></li>
+    <li><a href="#">Ergontropic Dynamics</a></li>
+    <li><a href="#">Electromagnetic Propulsion Studies</a></li>
+  </ul>
+</div>
+
+<!-- ── Contact ── -->
+<hr class="divider">
+<div id="contact" class="section">
+  <div class="section-label">04 — Contact</div>
+  <h2>Open to<br><em>collaboration</em>.</h2>
+  <div class="contact-box">
+    <div class="label">Email</div>
+    <a href="/cdn-cgi/l/email-protection#3b564b5255535e5249547b4f5e5855525854154e57524859545a154b4f"><span class="__cf_email__" data-cfemail="b1dcc1d8dfd9d4d8c3def1c5d4d2dfd8d2de9fc4ddd8c2d3ded09fc1c5">[email&#160;protected]</span></a>
+    <div class="affil">
+      Instituto Superior Técnico — University of Lisbon<br>
+      Blue Horizon Labs<br>
+      Chief Scientific Officer · <a href="https://vortexlegacy.com/about" target="_blank" rel="noopener" style="color:var(--blue-hi);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .2s;" onmouseover="this.style.borderColor='var(--blue-hi)'" onmouseout="this.style.borderColor='transparent'">Vortex Legacy</a>
+    </div>
+  </div>
+</div>
+
+<!-- ── Footer ── -->
+<footer>
+  <span>© Blue Horizon Labs — Mario J. Pinheiro</span>
+  <span>Lisbon, Portugal</span>
+</footer>
+
+<!-- ── Field canvas ── -->
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+const canvas = document.getElementById("fieldCanvas");
+const ctx    = canvas.getContext("2d");
+let W, H, pts;
+
+function resize(){
+  W = canvas.width  = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+
+function initPts(){
+  pts = [];
+  const n = Math.floor((W * H) / 14000);
+  for(let i = 0; i < n; i++){
+    pts.push({
+      x:  Math.random() * W,
+      y:  Math.random() * H,
+      vx: (Math.random() - .5) * .35,
+      vy: (Math.random() - .5) * .35,
+      r:  Math.random() * 1.6 + .4,
+      pulse: Math.random() * Math.PI * 2
+    });
+  }
+}
+
+resize();
+initPts();
+window.addEventListener('resize', () => { resize(); initPts(); });
+
+let t = 0;
+function draw(){
+  ctx.clearRect(0, 0, W, H);
+
+  // faint vignette gradient
+  const g = ctx.createRadialGradient(W/2,H/2,0, W/2,H/2, W*.7);
+  g.addColorStop(0, 'rgba(3,6,15,0)');
+  g.addColorStop(1, 'rgba(3,6,15,.55)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  t += .007;
+
+  pts.forEach((p, i) => {
+    p.x += p.vx;
+    p.y += p.vy;
+    if(p.x < 0) p.x = W;
+    if(p.x > W) p.x = 0;
+    if(p.y < 0) p.y = H;
+    if(p.y > H) p.y = 0;
+    p.pulse += .018;
+
+    // dot
+    const alpha = .35 + .25 * Math.sin(p.pulse);
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(116,176,255,${alpha})`;
+    ctx.fill();
+
+    // edges
+    for(let j = i + 1; j < pts.length; j++){
+      const q  = pts[j];
+      const dx = p.x - q.x;
+      const dy = p.y - q.y;
+      const d  = Math.sqrt(dx*dx + dy*dy);
+      if(d < 130){
+        const a = (1 - d/130) * .18;
+        ctx.begi
